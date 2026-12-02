@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F1012" />
+  <meta name="description" content="THE FREQ PROJECT — a browser-native acoustic frequency laboratory. Binaural beats, acoustic hardware hacks and bio-acoustic tones, synthesized live with the Web Audio API. No files, no servers, no accounts." />
+  <title>THE FREQ PROJECT — Acoustic Frequency Lab</title>
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <link rel="manifest" href="./site.webmanifest" />
+  <link rel="icon" href="./icon.svg" />
+  <script type="module" crossorigin src="./assets/index-D5Tuug0S.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Ir69RX3N.css">
+</head>
+<body>
+    <div id="app">
+
+    <!-- Scope module — moved into the active signal screen by the view router -->
+    <div id="scopeStash" hidden>
+      <div class="scope-module" id="scopeModule" role="group" aria-label="Signal monitor">
+        <div class="panel-head scope-head">
+          <span class="panel-title dim-title">SIGNAL MONITOR</span>
+          <div class="scope-tools">
+            <span class="sr-readout mono" id="srReadout">STANDBY</span>
+            <span class="db-block">
+              <span class="lcd-db mono" id="lcdDb">-∞ dBFS</span>
+              <span class="segmented segmented-xs" role="group" aria-label="Level meter source">
+                <button class="seg seg-active" id="dbOutBtn" type="button">OUT</button>
+                <button class="seg" id="dbSplBtn" type="button">SPL</button>
+              </span>
+            </span>
+            <span class="segmented segmented-xs" role="group" aria-label="Scope view">
+              <button class="seg seg-active" id="segWave" type="button">WAVE</button>
+              <button class="seg seg-amber" id="segFft" type="button">FFT</button>
+            </span>
+          </div>
+        </div>
+        <div class="scope-screen">
+          <canvas id="scopeCanvas" aria-label="Live oscilloscope visualization"></canvas>
+        </div>
+        <div class="scope-readout mono" id="scopeReadout">STANDBY — TAP START</div>
+      </div>
+    </div>
+
+    <!-- ═══════════ VIEW: HOME ═══════════ -->
+    <main class="view view-home" id="view-home" aria-label="The Freq Project — home">
+
+      <header class="home-topbar">
+        <h1 class="wordmark">THE&nbsp;FREQ&nbsp;PROJECT</h1>
+        <span class="home-raaz">RAAZ</span>
+      </header>
+      <div class="home-rule" role="separator"></div>
+
+      <div class="home-modules">
+        <button class="home-module" id="goto-binaural" type="button" aria-label="Open Binaural Beats">
+          <span class="hm-index">01</span>
+          <span class="hm-body">
+            <span class="hm-title">BINAURAL BEATS</span>
+            <span class="hm-desc">Dual-channel left/right frequency offsets, brainwave presets, isochronic pulse toggle, and brown noise layer.</span>
+          </span>
+          <svg class="hm-chevron" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+
+        <button class="home-module" id="goto-hacks" type="button" aria-label="Open Sound Hacks">
+          <span class="hm-index">02</span>
+          <span class="hm-body">
+            <span class="hm-title">SOUND HACKS</span>
+            <span class="hm-desc">Acoustic hardware and physical resonance presets, sweep control, and direct Hz fine-tuning.</span>
+          </span>
+          <svg class="hm-chevron" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+
+        <button class="home-module" id="goto-bio" type="button" aria-label="Open Bio-Acoustics">
+          <span class="hm-index">03</span>
+          <span class="hm-body">
+            <span class="hm-title">BIO-ACOUSTICS</span>
+            <span class="hm-desc">High-frequency presets and continuous, pulse, or warble signal modes.</span>
+          </span>
+          <svg class="hm-chevron" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+
+      <div class="home-strip">
+        <span class="hs-status"><span class="hs-dot" id="homeStatusDot"></span><span class="hs-text" id="homeStatusText">WEB AUDIO READY</span></span>
+        <button class="hs-last" id="homeLastUsed" type="button">LAST USED: BINAURAL <span aria-hidden="true">→</span></button>
+        <button class="hs-stop section-hidden" id="homeStopBtn" type="button">STOP</button>
+      </div>
+    </main>
+
+    <!-- ═══════════ SCREEN: BINAURAL BEATS ═══════════ -->
+    <section class="view section-hidden" id="view-binaural" role="region" aria-label="Binaural Beats">
+
+      <header class="screen-head">
+        <button class="icon-btn back-btn" data-back type="button" aria-label="Back to home">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+        </button>
+        <h2 class="screen-title">BINAURAL BEATS</h2>
+        <span class="badge" id="headphoneBadge">STEREO HEADPHONES REQ</span>
+      </header>
+
+      <div class="scope-mount" data-scope-mount></div>
+
+      <div class="readout-row" aria-label="Stereo field readout">
+        <div class="ro"><span class="ro-label">LEFT</span><span class="ro-value mono" id="chipL">200 Hz</span></div>
+        <div class="ro ro-hot"><span class="ro-label">BEAT</span><span class="ro-value mono" id="chipDelta">Δ 10.0 Hz</span></div>
+        <div class="ro"><span class="ro-label">RIGHT</span><span class="ro-value mono" id="chipR">210 Hz</span></div>
+      </div>
+
+      <div class="group-label">BRAINWAVE PRESETS</div>
+      <div class="preset-grid" id="presetGrid"></div>
+
+      <div class="guide-note" id="guideNote" aria-live="polite">
+        <div class="guide-tag">USAGE // <span id="guideName">DEEP FOCUS</span></div>
+        <p id="guideHow"></p>
+        <p class="guide-safety" id="guideSafety"></p>
+      </div>
+
+      <div class="panel tuner-panel">
+        <div class="panel-head"><span class="panel-title dim-title">MANUAL TUNER &amp; LAYERS</span></div>
+
+        <label class="ctl">
+          <span class="ctl-row"><span class="ctl-label">BASE CARRIER</span><span class="ctl-value mono" id="carrierValue">200 Hz</span></span>
+          <input type="range" id="carrierSlider" min="50" max="1000" step="1" value="200" aria-label="Base carrier frequency in hertz" />
+          <span class="ctl-scale"><span>50 Hz</span><span>1000 Hz</span></span>
+        </label>
+
+        <label class="ctl">
+          <span class="ctl-row"><span class="ctl-label">TARGET BEAT</span><span class="ctl-value mono" id="beatValue">Δ 10.0 Hz</span></span>
+          <input type="range" id="beatSlider" min="0" max="1000" step="1" value="684" aria-label="Target binaural beat in hertz, logarithmic scale" />
+          <span class="ctl-scale"><span>0.5 Hz</span><span>50 Hz</span></span>
+        </label>
+
+        <div class="iso-row">
+          <div class="iso-text">
+            <span class="ctl-label">ISOCHRONIC PULSE MODE</span>
+            <span class="iso-sub">Pulses one mono tone at the beat rate — works without headphones</span>
+          </div>
+          <button class="switch switch-amber" id="isoToggle" role="switch" aria-checked="false" aria-label="Isochronic pulse mode" type="button"><span class="knob"></span></button>
+        </div>
+
+        <label class="ctl">
+          <span class="ctl-row"><span class="ctl-label">FREQUENCY GLIDE</span><span class="ctl-value mono" id="glideValue">32%</span></span>
+          <input type="range" id="glideSlider" min="0" max="100" step="1" value="32" aria-label="Frequency glide (portamento) amount" />
+          <span class="ctl-scale"><span>INSTANT</span><span>GLIDING</span></span>
+        </label>
+
+        <label class="ctl">
+          <span class="ctl-row"><span class="ctl-label">SOFT BROWN NOISE <span class="label-note">— low background layer</span></span><span class="ctl-value value-amber mono" id="noiseValue">0%</span></span>
+          <input type="range" class="range-amber" id="noiseSlider" min="0" max="100" step="1" value="0" aria-label="Brown noise background level" />
+          <span class="ctl-scale"><span>OFF</span><span>MAX</span></span>
+        </label>
+      </div>
+
+      <p class="section-footnote">Binaural beat stimulation is an audio experiment, not medical treatment. Research on brainwave “entrainment” is limited and results vary between people. Keep the volume comfortable — prolonged loud listening can damage your hearing. This is not medical advice.</p>
+    </section>
+
+    <!-- ═══════════ SCREEN: SOUND HACKS ═══════════ -->
+    <section class="view section-hidden" id="view-hacks" role="region" aria-label="Sound Hacks">
+
+      <header class="screen-head">
+        <button class="icon-btn back-btn" data-back type="button" aria-label="Back to home">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+        </button>
+        <h2 class="screen-title">SOUND HACKS</h2>
+        <span class="badge">SPEAKER / MONO</span>
+      </header>
+
+      <div class="scope-mount" data-scope-mount></div>
+
+      <div class="bigread-row">
+        <div class="big-read">
+          <span class="ro-label">OUTPUT FREQUENCY</span>
+          <span class="big-value mono"><span id="hackBigReadout">165</span><span class="big-unit">Hz</span></span>
+        </div>
+        <button class="sweep-btn" id="sweepBtn" type="button">15S SWEEP<span class="sweep-sub mono">20 Hz → 20 kHz</span></button>
+      </div>
+
+      <div class="group-label"><span class="label-tick"></span>PHYSICAL ACOUSTICS</div>
+      <div class="preset-grid hack-grid" id="hackGrid"></div>
+
+      <div class="guide-note" aria-live="polite">
+        <div class="guide-tag">PRESET NOTE // <span id="hackGuideName">WATER EJECT</span></div>
+        <p id="hackWhat"></p>
+        <p id="hackHow"></p>
+        <div class="hack-controls" id="hackControls"></div>
+      </div>
+
+      <div class="group-label"><span class="label-tick"></span>PRECISION TUNER</div>
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title dim-title">CUSTOM FREQUENCY LAB</span>
+          <span class="chip chip-armed" id="customArmedChip">ARMED</span>
+        </div>
+        <div class="custom-stepper-row tuner-input-row">
+          <button class="stepbtn" data-target="custom" data-step="-1" type="button">−1</button>
+          <input type="number" id="customFreqInput" min="1" max="20000" step="0.1" value="440" inputmode="decimal" aria-label="Custom frequency in hertz" />
+          <button class="stepbtn" data-target="custom" data-step="1" type="button">+1</button>
+        </div>
+        <input type="range" id="customSlider" min="1" max="20000" step="1" value="440" aria-label="Custom frequency slider, 1 to 20000 hertz" />
+        <div class="custom-stepper-row fine">
+          <button class="stepbtn stepbtn-sm" data-target="custom" data-step="-0.1" type="button">−0.1</button>
+          <button class="stepbtn stepbtn-sm" data-target="custom" data-step="0.1" type="button">+0.1</button>
+        </div>
+        <p class="fine-print">1 – 20 000 Hz · sustained sine · editing arms the lab — press START to sound it. <span class="mono" id="customFreqReadout" hidden>440</span></p>
+      </div>
+
+      <div class="group-label"><span class="label-tick label-tick-amber"></span>BENCH LAB</div>
+
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title dim-title">NOISE GENERATOR</span></div>
+        <div class="chip-select" id="noiseTypeChips" role="group" aria-label="Noise type">
+          <button class="chipbtn" data-type="white" type="button">WHITE</button>
+          <button class="chipbtn" data-type="pink" type="button">PINK</button>
+        </div>
+        <label class="ctl noise-ctl">
+          <span class="ctl-row"><span class="ctl-label">NOISE LEVEL</span><span class="ctl-value value-amber mono" id="hackNoiseValue">0%</span></span>
+          <input type="range" class="range-amber" id="hackNoiseSlider" min="0" max="100" step="1" value="0" aria-label="Noise level" />
+        </label>
+        <p class="fine-print">WHITE ≈ flat energy per Hz — harsh, useful for speaker/headphone spec checks. PINK ≈ equal energy per octave — sounds natural, better for long listening. (Brown noise lives in the BINAURAL screen.)</p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title dim-title">OCTAVE LADDER</span><span class="chip chip-mod">TAP TO AUDITION</span></div>
+        <div class="ladder" id="octaveLadder"></div>
+        <p class="fine-print">Finds which bands your speaker actually reproduces — phones roll off hard below ~150 Hz and above ~15 kHz, so the ends may read as silence. Not a hearing test.</p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title dim-title">L/R CHANNEL CHECK</span></div>
+        <div class="chip-select" id="channelChips" role="group" aria-label="Channel pattern">
+          <button class="chipbtn" data-ch="left" type="button">LEFT</button>
+          <button class="chipbtn" data-ch="both" type="button">BOTH</button>
+          <button class="chipbtn" data-ch="right" type="button">RIGHT</button>
+          <button class="chipbtn" data-ch="alternate" type="button">ALTERNATE</button>
+        </div>
+        <p class="fine-print">Mono tone hard-panned left / both / right / alternating each ~1 s — settles wiring &amp; balance doubts in seconds. Tap again to silence.</p>
+      </div>
+
+      <p class="section-footnote">Phone speakers cannot push sub-100 Hz energy at useful volume — bass-dependent tricks need real bass hardware. No tone cures, diagnoses or treats anything. Sustained loud tones get uncomfortable fast — keep levels civil, especially at max-volume presets.</p>
+    </section>
+
+    <!-- ═══════════ SCREEN: BIO-ACOUSTICS ═══════════ -->
+    <section class="view section-hidden" id="view-bio" role="region" aria-label="Bio-Acoustics">
+
+      <header class="screen-head">
+        <button class="icon-btn back-btn" data-back type="button" aria-label="Back to home">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+        </button>
+        <h2 class="screen-title">BIO-ACOUSTICS</h2>
+        <span class="badge badge-amber">HIGH SPL — CAREFUL VOLUME</span>
+      </header>
+
+      <div class="scope-mount" data-scope-mount></div>
+
+      <div class="bigread-row">
+        <div class="big-read">
+          <span class="ro-label">OUTPUT FREQUENCY</span>
+          <span class="big-value mono"><span id="bioBigReadout">17400</span><span class="big-unit">Hz</span></span>
+        </div>
+      </div>
+
+      <div class="group-label"><span class="label-tick label-tick-amber"></span>SIGNAL MODE</div>
+      <div class="chip-select" id="signalModeSeg" role="group" aria-label="Signal mode">
+        <button class="chipbtn chipbtn-mod-active" data-mode="continuous" type="button">CONTINUOUS</button>
+        <button class="chipbtn" data-mode="pulse" type="button">PULSE · 5 Hz</button>
+        <button class="chipbtn" data-mode="warble" type="button">WARBLE · ±1.5k</button>
+      </div>
+      <p class="fine-print" id="signalModeNote" style="margin-top:6px">Flat tone. What you set is what you get.</p>
+
+      <div class="group-label"><span class="label-tick"></span>TARGET PRESETS</div>
+      <div class="preset-grid hack-grid bio-grid" id="bioGrid"></div>
+
+      <div class="guide-note" aria-live="polite">
+        <div class="guide-tag">PRESET NOTE // <span id="bioGuideName">TEEN vs ADULT</span></div>
+        <p id="bioWhat"></p>
+        <p id="bioHow"></p>
+        <p class="fine-print" style="margin:2px 0 0">ULTRASONIC TONES FATIGUE FAST EVEN WHEN YOU “CAN’T HEAR” THEM — KEEP VOLUME MODERATE. MANY PHONE SPEAKERS ROLL OFF ABOVE ~15–16 kHz; SILENCE CAN MEAN HARDWARE, NOT HEARING.</p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title dim-title">SPEAKER CHECK</span><span class="check-tag">ROUGH</span></div>
+        <button class="speaker-btn" id="speakerCheckBtn" type="button">RUN 17.4 kHz PROBE</button>
+        <p class="speaker-result" id="speakerCheckResult" role="status">NOT TESTED — verify what your phone actually emits before trusting any of this.</p>
+        <p class="fine-print">Plays a modest 17.4 kHz tone for ~2 s and listens through your mic. ROUGH CHECK — phone model, volume and the room all move the number. It tests the speaker grille, not your ears; wired earphones are not speakers. The mic is used for the probe only and released immediately after.</p>
+      </div>
+
+      <p class="section-footnote">No tone on this screen diagnoses, treats or cures anything; nothing here is medical advice. Dogs and cats hear every Hz of this clearly — never blast near animals, kids or babies. Stop on headache, dizziness or discomfort.</p>
+    </section>
+
+    <!-- ═══════════ SLEEP STRIP ═══════════ -->
+    <div class="sleep-strip section-hidden" id="sleepStrip" role="status">
+      <span class="sleep-moon" aria-hidden="true">◐</span>
+      <span>SLEEP FADE-OUT IN <b class="mono" id="sleepCountdown">30:00</b></span>
+      <button class="sleep-cancel" id="sleepCancel" type="button">CANCEL</button>
+    </div>
+
+    <!-- ═══════════ TRANSPORT BAR (signal screens) ═══════════ -->
+    <footer class="transport" id="transportBar">
+      <button class="play-btn" id="playBtn" type="button" aria-pressed="false" aria-label="Start">
+        <svg class="icon-play" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M9 6.5v11l9-5.5z" fill="#0F1012"/></svg>
+        <svg class="icon-stop" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.4" fill="#0F1012"/></svg>
+        <span class="play-label mono" id="playLabel">START</span>
+      </button>
+
+      <div class="transport-stack">
+        <div class="vol-row">
+          <button class="icon-btn vol-toggle" id="volumeToggle" type="button" aria-label="Toggle output mute" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 5 6.5 9H3v6h3.5L11 19V5z" fill="currentColor" stroke="none"/>
+              <path class="wave-lines" d="M14.5 9.5a4 4 0 0 1 0 5M17.2 7a8 8 0 0 1 0 10"/>
+              <path class="mute-slash" d="M15 9.5l5 5m0-5l-5 5"/>
+            </svg>
+          </button>
+          <input type="range" id="volumeSlider" min="0" max="100" step="1" value="100" aria-label="Output volume" />
+          <span class="vol-num mono" id="volumeValue">100</span>
+        </div>
+        <div class="chip-select sleep-select" id="sleepChips" role="group" aria-label="Sleep fade-out timer">
+          <button class="chipbtn chipbtn-mod-active" data-minutes="0" type="button">OFF</button>
+          <button class="chipbtn" data-minutes="15" type="button">15M</button>
+          <button class="chipbtn" data-minutes="30" type="button">30M</button>
+          <button class="chipbtn" data-minutes="60" type="button">60M</button>
+        </div>
+      </div>
+    </footer>
+
+    <div class="toast mono" id="toast" role="status" aria-live="polite"></div>
+  </div>
+</body>
+</html>
